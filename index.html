@@ -1,0 +1,542 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#ffffff" />
+    <title>Furuta Lab - HIL</title>
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <a class="brand" href="#"><span class="brand-mark">F<span>↗</span></span><span>furuta<span class="brand-light">lab</span></span></a>
+
+        <nav class="nav-list">
+          <a class="nav-item active" href="#overview"
+            ><span>▦</span> Visão geral</a
+          ><a class="nav-item" href="#telemetry"><span>⌁</span> Medições</a
+          ><a class="nav-item" href="#parameters"
+            ><span>☷</span> Parâmetros da planta</a
+          >
+        </nav>
+      </aside>
+      <main class="main" id="overview">
+        <section class="page-heading">
+          <div>
+            <h1>Pêndulo de Furuta</h1>
+            <p>
+              Controle real e planta virtual. Explore a dinâmica do sistema com
+              seu Arduino em malha fechada.
+            </p>
+          </div>
+          <div class="heading-actions">
+            <button class="button button-quiet" id="resetBtn">
+              <span>↻</span> Reiniciar</button
+            ><button class="button button-primary" id="runBtn">
+              <span class="run-symbol">▶</span> Iniciar </button>
+          </div>
+        </section>
+        <section class="status-strip">
+          <div class="status-main">
+            <span class="pulse" id="statusPulse"></span>
+            <div>
+              <small>ESTADO DO SISTEMA</small
+              ><b id="systemStatus">Aguardando</b>
+            </div>
+          </div>
+          <div class="status-divider"></div>
+          <div class="status-item">
+            <span class="status-icon teal">⌘</span
+            ><span
+              ><small>CONTROLADOR</small
+              ><b id="controllerStatus">Desconectado</b></span
+            >
+          </div>
+          <div class="status-item">
+            <span class="status-icon">◷</span
+            ><span
+              ><small>TEMPO DE EXECUÇÃO</small><b id="elapsed">00:00.00</b></span
+            >
+          </div>
+          <div class="status-item">
+            <span class="status-icon">ϟ</span
+            ><span
+              ><small>PASSO DE SIMULAÇÃO</small
+              ><b><span id="simulationStepValue">0,1 ms</span></b></span
+            >
+          </div>
+          <div class="status-right">
+            <span class="mode-pill"
+              ><i></i> <span id="modeLabel">SIMULAÇÃO LOCAL</span></span
+            >
+          </div>
+        </section>
+        <section class="workspace-grid">
+          <article class="panel plant-panel">
+            <div class="panel-head">
+              <div><h2>Planta virtual</h2></div>
+              <div class="panel-tools"></div>
+            </div>
+            <div class="plant-stage">
+              <div class="stage-grid"></div>
+              <svg
+                class="furuta-svg"
+                viewBox="0 0 720 420"
+                role="img"
+                aria-label="Animação do pêndulo de Furuta"
+              >
+                <defs>
+                  <linearGradient id="armGrad" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stop-color="#84f2cf" />
+                    <stop offset="1" stop-color="#31b992" />
+                  </linearGradient>
+                  <linearGradient id="rodGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stop-color="#eaf8f6" />
+                    <stop offset="1" stop-color="#78908e" />
+                  </linearGradient>
+                  <linearGradient id="baseGrad" x1="0" y1="0" x2="0.8" y2="1">
+                    <stop offset="0" stop-color="#f0f6f4" />
+                    <stop offset="1" stop-color="#9aada7" />
+                  </linearGradient>
+                  <linearGradient id="hubGrad" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stop-color="#e9f5f1" />
+                    <stop offset="1" stop-color="#829791" />
+                  </linearGradient>
+                  <filter id="glow">
+                    <feGaussianBlur stdDeviation="7" result="blur" />
+                    <feMerge>
+                      <feMergeNode in="blur" />
+                      <feMergeNode in="SourceGraphic" />
+                    </feMerge>
+                  </filter>
+                </defs>
+                <ellipse
+                  cx="360"
+                  cy="348"
+                  rx="207"
+                  ry="38"
+                  fill="#cbd5d1"
+                  opacity=".35"
+                />
+                <ellipse
+                  cx="360"
+                  cy="345"
+                  rx="195"
+                  ry="31"
+                  fill="url(#baseGrad)"
+                  stroke="#aab9b4"
+                  stroke-width="1.5"
+                />
+                <ellipse
+                  cx="360"
+                  cy="338"
+                  rx="195"
+                  ry="31"
+                  fill="#e6eeeb"
+                  stroke="#92a49f"
+                />
+                <path
+                  d="M350 295 Q360 286 370 295 L378 313 L342 313Z"
+                  fill="url(#hubGrad)"
+                  stroke="#70837d"
+                  stroke-width="1.5"
+                />
+                <path
+                  d="M345 313 L338 338 L382 338 L375 313Z"
+                  fill="url(#baseGrad)"
+                  stroke="#849792"
+                  stroke-width="1.5"
+                />
+                <path d="M346 320 H374 M343 330 H377" stroke="#71847e" stroke-width="1" opacity=".55" />
+                <ellipse
+                  cx="360"
+                  cy="338"
+                  rx="30"
+                  ry="7"
+                  fill="#c5d0cc"
+                  stroke="#71817e"
+                />
+                <circle
+                  cx="360"
+                  cy="291"
+                  r="20"
+                  fill="#e5f5ef"
+                  stroke="#27856d"
+                  stroke-width="2"
+                />
+                <circle cx="360" cy="291" r="6" fill="#d4fff2" />
+                <g id="armGroup">
+                  <path
+                    id="armBeamShadow"
+                    d="M360 297 L510 297"
+                    stroke="#60786e"
+                    stroke-width="16"
+                    stroke-linecap="round"
+                    opacity=".18"
+                  />
+                  <path
+                    id="armBeam"
+                    d="M360 291 L510 291"
+                    stroke="url(#armGrad)"
+                    stroke-width="13"
+                    stroke-linecap="round"
+                  />
+                  <path d="M374 286 L494 286" stroke="#e5fff6" stroke-width="2" stroke-linecap="round" opacity=".58" />
+                  <circle
+                    id="armTip"
+                    cx="510"
+                    cy="291"
+                    r="11"
+                    fill="#a5ffe7"
+                    stroke="#203f39"
+                    stroke-width="5"
+                  />
+                </g>
+                <g id="pendulumGroup" transform="translate(510 291)">
+                  <path
+                    d="M0 0 L0 -176"
+                    stroke="url(#rodGrad)"
+                    stroke-width="12"
+                    stroke-linecap="round"
+                  />
+                  <path
+                    d="M0 -30 L0 -164"
+                    stroke="#65e5bd"
+                    stroke-width="2"
+                    opacity=".45"
+                  />
+                  <circle
+                    cx="0"
+                    cy="-176"
+                    r="12"
+                    fill="#65e5bd"
+                    filter="url(#glow)"
+                  />
+                  <circle cx="0" cy="-176" r="5" fill="#f5fffc" />
+                </g>
+              </svg>
+              <div class="stage-caption">
+                <span
+                  ><i class="legend-dot arm-dot"></i> Braço
+                  <b></b></span
+                ><span
+                  ><i class="legend-dot pend-dot"></i> Pêndulo <b></b></span
+                >
+              </div>
+              <div class="stage-hint" id="stageHint">
+                Pressione iniciar
+              </div>
+            </div>
+            <div class="plant-footer">
+              <div>
+                <span class="footer-label">ÂNGULO DO BRAÇO</span
+                ><strong id="thetaValue">0.00 rad</strong>
+                <div class="mini-track"><i id="thetaTrack"></i></div>
+              </div>
+              <div>
+                <span class="footer-label">ÂNGULO DO PÊNDULO</span
+                ><strong id="alphaValue">−2.97 rad</strong>
+                <div class="mini-track"><i id="alphaTrack"></i></div>
+              </div>
+              <div>
+                <span class="footer-label">TORQUE</span
+                ><strong id="torqueValue">0.000 <small>N·m</small></strong>
+                <div class="torque-bar"><i id="torqueTrack"></i></div>
+              </div>
+            </div>
+          </article>
+          <article class="panel signal-panel">
+            <div class="panel-head">
+              <div><h2>Sinais</h2></div>
+            </div>
+            <div class="signal-list">
+              <div class="signal-row">
+                <div class="signal-name">
+                  <i class="signal-mark green"></i
+                  ><span
+                    ><b>Posição do pêndulo</b><small>θ · encoder 2</small></span>
+                </div>
+                <strong id="alphaSignal">−2.97 rad</strong
+                ><span class="signal-tag">PLANTA</span>
+              </div>
+              <div class="signal-row">
+                <div class="signal-name">
+                  <i class="signal-mark purple"></i
+                  ><span
+                    ><b>Posição do braço</b><small>θ · encoder 1</small></span>
+                </div>
+                <strong id="thetaSignal">0.00 rad</strong
+                ><span class="signal-tag">PLANTA</span>
+              </div>
+              <div class="signal-row">
+                <div class="signal-name">
+                  <i class="signal-mark aqua"></i
+                  ><span
+                    ><b>Velocidade do pêndulo</b><small>ω₁</small></span
+                  >
+                </div>
+                <strong id="alphaDotSignal">0.00 <small>rad/s</small></strong
+                ><span class="signal-tag">PLANTA</span>
+              </div>
+              <div class="signal-row">
+                <div class="signal-name">
+                  <i class="signal-mark orange"></i
+                  ><span
+                    ><b>Velocidade do braço</b><small>ω₂</small></span
+                  >
+                </div>
+                <strong id="thetaDotSignal">0.00 <small>rad/s</small></strong
+                ><span class="signal-tag">PLANTA</span>
+              </div>
+              <div class="signal-row">
+                <div class="signal-name">
+                  <i class="signal-mark orange"></i
+                  ><span
+                    ><b>Controle</b
+                    ><small>u · PWM</small></span
+                  >
+                </div>
+                <strong id="controlSignal">0.000 <small>u</small></strong
+                ><span class="signal-tag hardware">ARDUINO</span>
+              </div>
+              <div class="signal-row">
+                <div class="signal-name">
+                  <i class="signal-mark blue"></i
+                  ><span
+                    ><b>Torque do motor</b
+                    ><small>τ</small></span
+                  >
+                </div>
+                <strong id="torqueSignal">0.000 <small>N·m</small></strong
+                ><span class="signal-tag">PLANTA</span>
+              </div>
+            </div>
+            <div class="controller-card">
+              <div class="controller-top">
+                <span class="controller-icon">⌘</span
+                ><span
+                  ><b>Controle</b
+                  ><small>Executado no microcontrolador</small></span
+                ><span class="offline-pill" id="controllerPill">OFFLINE</span>
+              </div>
+              <button class="button connect-button" id="connectBtn">
+                <span>⌘</span> Conectar Arduino
+              </button>
+              <p id="serialSupport">Web Serial · 115200 baud</p>
+            </div>
+          </article>
+        </section>
+        <section class="panel telemetry-panel" id="telemetry">
+          <div class="panel-head telemetry-head">
+            <div><h2>Medições</h2></div>
+            <div class="chart-legend">
+              <span
+                ><i class="legend-line aqua-line"></i> Ângulo do pêndulo
+                <b>θ₁</b></span
+              >
+              <span
+                ><i class="legend-line green-line"></i> Ângulo do braço
+                <b>θ₂</b></span
+              >
+            </div>
+            <div class="chart-controls">
+              <button class="range-btn active" data-range="5">5 s</button
+              ><button class="range-btn" data-range="10">10 s</button
+              ><button class="range-btn" data-range="30">30 s</button>
+            </div>
+          </div>
+          <div class="chart-wrap">
+            <div class="chart-ylabels">
+              <span>π rad</span><span>π/2 rad</span><span>0 rad</span
+              ><span>−π/2 rad</span><span>−π rad</span>
+            </div>
+            <canvas
+              id="telemetryChart"
+              aria-label="Gráfico de medições"
+            ></canvas>
+          </div>
+          <div class="chart-footer">
+            <span><i></i> <b id="sampleCount">0</b> amostras</span
+            ><span>Tempo <b id="chartElapsed">0.0 s</b></span>
+          </div>
+        </section>
+        <section class="bottom-grid">
+          <article class="panel control-panel" id="connection">
+            <div class="panel-head">
+              <div><h2>Conexão HIL</h2></div>
+              <span class="offline-pill" id="hilState">NÃO CONECTADO</span>
+            </div>
+            <div class="connection-flow">
+              <div class="flow-node">
+                <div class="flow-icon virtual">◉</div>
+                <span
+                  ><b>Planta simulada</b
+                  ><small>Modelo Furuta · <span id="connectionFrequencyValue">10 kHz</span></small></span
+                >
+              </div>
+              <div class="flow-link">
+                <i></i><small>UART / USB</small><i></i>
+              </div>
+              <div class="flow-node">
+                <div class="flow-icon arduino">⌘</div>
+                <span
+                  ><b>Arduino físico</b
+                  ><small>Controlador em tempo real</small></span
+                >
+              </div>
+            </div>
+            <div class="protocol-box">
+              <div>
+                <span>PROTOCOLO SERIAL</span><b>Texto por linha · 115200 baud</b>
+              </div>
+              <button id="protocolToggle">Ver formato <span>↗</span></button>
+            </div>
+            <pre
+              class="protocol-example"
+              id="protocolExample"
+              hidden
+            ><code>← Arduino → navegador: U,125.00
+→ navegador → Arduino: 0.12,3.08,0.10</code></pre>
+            <div class="safety-note">
+              <span>ⓘ</span>
+              <p>
+                O Arduino envia <b>U</b> seguido do sinal de controle. A planta devolve
+                três estados separados por vírgula: θ₁, θ₂ e velocidade angular.
+                Cada mensagem termina com uma quebra de linha.
+              </p>
+            </div>
+          </article>
+          <article class="panel params-panel" id="parameters">
+            <div class="panel-head">
+              <div><h2>Parâmetros da planta</h2></div>
+              <button class="text-button" id="paramsToggle">
+                Editar <span>↗</span>
+              </button>
+            </div>
+            <div class="param-grid">
+              <label
+                ><span>Raio do braço <small>r</small></span>
+                <div>
+                  <input
+                    id="armLength"
+                    type="number"
+                    min="0.05"
+                    max="0.5"
+                    step="0.01"
+                    value="0.10"
+                    disabled
+                  /><small>m</small>
+                </div></label
+              ><label
+                ><span>Centro de massa da haste <small>l</small></span>
+                <div>
+                  <input
+                    id="pendLength"
+                    type="number"
+                    min="0.1"
+                    max="0.6"
+                    step="0.01"
+                    value="0.10"
+                    disabled
+                  /><small>m</small>
+                </div></label
+              ><label
+                ><span>Massa da haste <small>m</small></span>
+                <div>
+                  <input
+                    id="pendMass"
+                    type="number"
+                    min="0.01"
+                    max="0.5"
+                    step="0.01"
+                    value="0.03"
+                    disabled
+                  /><small>kg</small>
+                </div></label
+              ><label
+                ><span>Gravidade <small>g</small></span>
+                <div>
+                  <input
+                    id="gravity"
+                    type="number"
+                    min="1"
+                    max="15"
+                    step="0.1"
+                    value="9.81"
+                    disabled
+                  /><small>m/s²</small>
+                </div></label
+              ><label
+                ><span>Inércia do pêndulo<small>J</small></span>
+                <div>
+                  <input
+                    id="pendInertia"
+                    type="number"
+                    min="0.00001"
+                    max="0.1"
+                    step="0.00001"
+                    value="0.0002"
+                    disabled
+                  /><small>kg·m²</small>
+                </div></label
+              ><label
+                ><span>Inércia do braço</span>
+                <div>
+                  <input
+                    id="armInertia"
+                    type="number"
+                    min="0.0001"
+                    max="1"
+                    step="0.001"
+                    value="0.018"
+                    disabled
+                  /><small>kg·m²</small>
+                </div></label
+              ><label
+                ><span>Torque por PWM</span>
+                <div>
+                  <input
+                    id="motorGain"
+                    type="number"
+                    min="0.01"
+                    max="1"
+                    step="0.02"
+                    value="0.5"
+                    disabled
+                  /><small>N·m/u</small>
+                </div></label
+              >
+                          <label>
+                <span>Fricção do braço</span>
+                <div>
+                  <input id="armFriction" type="number" min="0" max="0.1" step="0.0001" value="0.001" disabled />
+                  <small>N·m·s/rad</small>
+                </div>
+              </label>
+              <label>
+                <span>Fricção do pêndulo</span>
+                <div>
+                  <input id="pendulumFriction" type="number" min="0" max="0.1" step="0.0001" value="0.0002" disabled />
+                  <small>N·m·s/rad</small>
+                </div>
+              </label>
+              <label>
+                <span>Passo de simulação</span>
+                <div>
+                  <input id="simulationStep" type="number" min="0.01" max="0.50" step="0.01" value="0.1" disabled />
+                  <small>ms</small>
+                </div>
+              </label></div>
+            <div class="param-foot">
+              <span
+                >Integração numérica · RK4</span
+              ><button id="applyParams" disabled>Aplicar alterações</button>
+            </div>
+          </article>
+        </section>
+      </main>
+    </div>
+    <script src="js/app.js"></script>
+  </body>
+</html>
