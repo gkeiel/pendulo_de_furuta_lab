@@ -24,6 +24,7 @@
     thetaDot: 0,
     alphaDot: 0,
     u: 0,
+    virtualController: { reference: 0, limit: 255, kp: 6000, ki: 1000, kd: 1000, kE: 1500, integral: 0, derivative: 0, previousError: 0, filteredVelocity: 0, elapsed: 0 },
     lastCommand: 0,
     lastFrame: 0,
     accumulator: 0,
@@ -39,7 +40,7 @@
       g: 9.81,
       J: 0.0002,
       armJ: 0.018,
-      motorGain: 0.24,
+      motorGain: 0.5,
       // atrito viscoso estimado (N·m por rad/s).
       armFriction: 0.001,
       pendulumFriction: 0.0001,
@@ -101,6 +102,33 @@
     const thetaDD = (M22 * rhsArm - M12 * rhsPend) / determinant;
     const alphaDD = (M11 * rhsPend - M12 * rhsArm) / determinant;
     return { thetaDD, alphaDD };
+  }
+  function updateVirtualController(dt) {
+    if (state.hilReady) return;
+    const controller = state.virtualController;
+    const encoder1Map = $("encoder1Map")?.value || "pendulum";
+    const inverted = encoder1Map.endsWith("-");
+    const theta1 = (inverted ? -1 : 1) * (encoder1Map.startsWith("pendulum") ? state.alpha : state.theta);
+    const theta1Dot = (inverted ? -1 : 1) * (encoder1Map.startsWith("pendulum") ? state.alphaDot : state.thetaDot);
+    controller.elapsed += dt;
+    while (controller.elapsed >= CONTROL_PERIOD - 1e-12) {
+      controller.elapsed -= CONTROL_PERIOD;
+      controller.filteredVelocity = controller.filteredVelocity * (1 - CONTROL_PERIOD * 10) + theta1Dot * CONTROL_PERIOD * 10;
+      let pwm;
+      if (theta1 > -0.35 && theta1 < 0.35) {
+        const error = controller.reference - theta1;
+        const proportional = controller.kp * error;
+        controller.integral = clamp(controller.integral + controller.ki * CONTROL_PERIOD * error, -200, 200);
+        controller.derivative = (controller.derivative + controller.kd * 10 * (error - controller.previousError)) / (1 + 10 * CONTROL_PERIOD);
+        controller.previousError = error;
+        pwm = -clamp(proportional + controller.integral + controller.derivative, -controller.limit, controller.limit);
+      } else {
+        const energy = 0.5 * state.params.J * controller.filteredVelocity ** 2 + state.params.m * state.params.g * state.params.l * (Math.cos(theta1) - 1);
+        // O eixo de torque do modelo local tem polaridade oposta à saída PWM do sketch.
+        pwm = clamp(controller.kE * energy * controller.filteredVelocity * Math.cos(theta1), -controller.limit, controller.limit);
+      }
+      state.u = pwm / 255;
+    }
   }
   function derivative(x) {
     const a = accelerations(x);
@@ -176,7 +204,7 @@
     setText("torqueValue", `${fmt(torque, 3)} N·m`);
     setText("thetaSignal", `${fmt(thetaRad)} rad`);
     setText("alphaSignal", `${fmt(alphaRad)} rad`);
-    const controlText = state.hilReady
+    const controlText = state.hilReady || (state.running && !state.hil)
       ? `${fmt(state.u, 3)} u`
       : state.serialPwm !== null
         ? `${fmt(state.serialPwm, 2)}*`
@@ -325,6 +353,7 @@
     const simulationStep = state.params.simulationStepMs / 1000;
     const maxStepsPerFrame = Math.ceil(0.05 / simulationStep);
     while (state.accumulator >= simulationStep && steps < maxStepsPerFrame) {
+      if (!state.hilReady) updateVirtualController(simulationStep);
       integrate(simulationStep);
       state.accumulator -= simulationStep;
       state.simTime += simulationStep;
@@ -381,6 +410,11 @@
     state.thetaDot = 0;
     state.alphaDot = 0;
     state.u = 0;
+    state.virtualController.integral = 0;
+    state.virtualController.derivative = 0;
+    state.virtualController.previousError = 0;
+    state.virtualController.filteredVelocity = 0;
+    state.virtualController.elapsed = 0;
     state.stateSendAccumulator = 0;
     state.accumulator = 0;
     state.history = [];
@@ -653,6 +687,25 @@
       "Arduino desconectado",
     );
     updateDisplay();
+  }
+  const virtualControllerInputs = {
+    virtualReference: "reference",
+    pidLimit: "limit",
+    pidKp: "kp",
+    pidKi: "ki",
+    pidKd: "kd",
+    pidKE: "kE",
+  };
+  for (const [id, key] of Object.entries(virtualControllerInputs)) {
+    $(id).addEventListener("input", (event) => {
+      const value = Number(event.target.value);
+      if (!Number.isFinite(value)) return;
+      state.virtualController[key] = key === "limit"
+        ? clamp(Math.round(value), 1, 255)
+        : key === "kE"
+          ? Math.max(0, value)
+          : value;
+    });
   }
   $("runBtn").addEventListener("click", () => setRunning(!state.running));
   $("resetBtn").addEventListener("click", reset);
