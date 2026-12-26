@@ -1,6 +1,6 @@
 # Pêndulo de Furuta Lab
 
-Interface web para **simulação e controle de um pêndulo de Furuta**. A planta virtual é executada localmente no navegador e pode ser integrada a um Arduino em modo *hardware-in-the-loop* (*HIL*). Nesse modo, a aplicação emula a dinâmica mecânica da planta, enquanto o microcontrolador executa o algoritmo de controle.
+Interface web para **simulação e controle de um pêndulo de Furuta**. A planta virtual é executada localmente no navegador e também pode ser integrada a um Arduino em modo *processor-in-the-loop* (*PIL*). No modo baseado em *hardware-in-the-loop* (*HIL*) a aplicação emula a dinâmica mecânica da planta, enquanto o microcontrolador executa o algoritmo de controle.
 
 ▶️ [ABRIR SIMULADOR](https://gkeiel.github.io/pendulo_de_furuta_lab/)
 

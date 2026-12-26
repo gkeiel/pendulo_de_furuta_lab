@@ -540,25 +540,18 @@
     const encoder1 = (inverted ? -1 : 1) * encoder1Base;
     const encoder2 = encoder1MapAxis === "pendulum" ? state.theta : state.alpha;
     const encoder1dot = (inverted ? -1 : 1) * encoder1dotBase;
-    const fields = [
-      Math.round(encoder1 * 1000),
-      Math.round(encoder2 * 1000),
-      Math.round(encoder1dot * 100),
-    ];
-    const packet = new Uint8Array(9);
+    const fields = [encoder1, encoder2, encoder1dot];
+    const packet = new Uint8Array(3 + fields.length * 4);
     packet[0] = 0xa5;
     packet[1] = 0x5a;
+    const view = new DataView(packet.buffer);
     let checksum = 0;
     fields.forEach((value, index) => {
-      const bounded = clamp(value, -32768, 32767),
-        encoded = bounded < 0 ? bounded + 65536 : bounded,
-        lo = encoded & 255,
-        hi = encoded >> 8;
-      packet[2 + index * 2] = lo;
-      packet[3 + index * 2] = hi;
-      checksum ^= lo ^ hi;
+      const offset = 2 + index * 4;
+      view.setFloat32(offset, value, true);
+      for (let byte = 0; byte < 4; byte++) checksum ^= packet[offset + byte];
     });
-    packet[8] = checksum;
+    packet[packet.length - 1] = checksum;
     await state.writer.write(packet);
   }
   function showSerialError(message) {
@@ -738,7 +731,7 @@
     protocolCaption.textContent = "Binário / diagnóstico CSV · 115200 baud";
   const protocolCode = $("protocolExample").querySelector("code");
   protocolCode.textContent =
-    "Amostragem do controlador Nano: t_s = 2 ms (500 Hz)\nIntegração da planta: dt = t_s/10 = 0,2 ms (5 kHz)\n\nNavegador → Nano: quadro enviado a cada período de 2 ms (alvo)\nA5 5A | theta_1 (mrad) | theta_2 (mrad) | dtheta_1 (0,01 rad/s) | XOR\n\nNano → navegador a cada período do controlador:\nU,<PWM inteiro de -255 a +255>\n\nDiagnóstico CSV do sketch: 10 Hz";
+    "Amostragem do controlador Nano: t_s = 2 ms (500 Hz)\nIntegração da planta: dt = t_s/10 = 0,2 ms (5 kHz)\n\nNavegador → Nano: quadro enviado a cada período de 2 ms (alvo)\nA5 5A | 3 valores float32 little-endian: theta_1 (rad), theta_2 (rad), omega_1 (rad/s) | XOR dos 12 bytes\n\nNano → navegador a cada período do controlador:\nU,<PWM inteiro de -255 a +255>";
   $("protocolToggle").addEventListener("click", () => {
     const pre = $("protocolExample");
     pre.hidden = !pre.hidden;
